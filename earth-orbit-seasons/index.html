@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>地球の公転と季節：南中高度と昼の長さ</title>
+<style>
+:root{color-scheme:light;--bg:#eef1f7;--card:#fff;--tx:#1b2233;--sub:#586178;--ac:#d9480f;--onac:#fff;--bd:#d6dcea;--hi:#fff1dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1219;--card:#1a1f2e;--tx:#e6e9f2;--sub:#9aa3ba;--ac:#ffa94d;--onac:#1b1b1b;--bd:#2a3148;--hi:#3a2c18}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1219;--card:#1a1f2e;--tx:#e6e9f2;--sub:#9aa3ba;--ac:#ffa94d;--onac:#1b1b1b;--bd:#2a3148;--hi:#3a2c18}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.65 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:.1em 0 .1em}
+h2{font-size:.98rem;margin:0 0 8px}
+.lead{color:var(--sub);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;min-width:0}
+.big{grid-row:span 2}
+.full{grid-column:1/-1}
+canvas{width:100%;height:auto;display:block;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.row label{font-size:.9rem;color:var(--sub)}
+button{font:inherit;font-size:.92rem;padding:6px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+input[type=range]{flex:1;min-width:150px;accent-color:var(--ac)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0}
+.stat{background:var(--hi);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font-size:1.3rem;line-height:1.4}
+.stat span{font-size:.8rem;color:var(--sub)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left}
+tr.hl{background:var(--hi);font-weight:700}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700}
+li{margin:.2em 0}
+.note{font-size:.8rem;color:var(--sub);margin:10px 0 0}
+@media (max-width:820px){.grid{grid-template-columns:1fr}.big{grid-row:auto}}
+</style>
+</head>
+<body>
+<main>
+<h1>地球の公転と季節 ― 南中高度と昼の長さ</h1>
+<p class="lead">電球（太陽）のまわりを地球が公転します。地軸は同じ向きに傾いたまま動きます。4つの位置（季節）を比べてみましょう。</p>
+<div class="grid">
+  <section class="card big">
+    <h2>① 公転のようす（斜め上から見た図）</h2>
+    <canvas id="orb" role="img" aria-label="電球のまわりを公転する地球。春分・夏至・秋分・冬至の4か所を示す"></canvas>
+    <div class="row" id="seasons">
+      <button data-p="0">春分 3/21</button><button data-p="90">夏至 6/22</button><button data-p="180">秋分 9/23</button><button data-p="270">冬至 12/22</button>
+    </div>
+    <div class="row">
+      <label for="ph">公転の位置</label><input type="range" id="ph" min="0" max="359" value="0">
+      <button id="play">公転させる</button>
+    </div>
+  </section>
+  <section class="card">
+    <h2>② 南中高度（太陽が真南に来たときの断面図）</h2>
+    <canvas id="sec" role="img" aria-label="地球の断面図。観測地点で太陽の光が地平線となす角が南中高度"></canvas>
+  </section>
+  <section class="card">
+    <h2>③ 昼の長さ（北極の真上から見た地球）</h2>
+    <canvas id="pol" role="img" aria-label="北極の真上から見た地球。観測地点の緯線のうち昼の部分と夜の部分"></canvas>
+  </section>
+  <section class="card full">
+    <h2>観測する場所（北緯 <span id="latv">35</span>°）</h2>
+    <div class="row">
+      <label for="lat">緯度</label><input type="range" id="lat" min="0" max="85" value="35">
+      <button data-l="0">赤道（0°）</button><button data-l="35">日本付近（35°）</button><button data-l="70">北極圏の内側（70°）</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>いまの位置</span><b id="dt"></b></div>
+      <div class="stat"><span>南中高度</span><b id="hh"></b></div>
+      <div class="stat"><span>昼の長さ</span><b id="dl"></b></div>
+      <div class="stat"><span>太陽の向きと赤道面の角（赤緯）</span><b id="de"></b></div>
+    </div>
+    <table id="tbl"></table>
+    <details>
+      <summary>まとめ（答え合わせ用）</summary>
+      <ul>
+        <li>夏至：北極側が太陽の方に傾く。北半球では太陽の光が地面にほぼ垂直に近く当たり、南中高度は最も高く、昼は最も長い。</li>
+        <li>冬至：北極側が太陽と反対に傾く。南中高度は最も低く、昼は最も短い。</li>
+        <li>春分・秋分：地軸は太陽の向きには傾かず、昼と夜の長さはほぼ等しい。</li>
+        <li>南中高度 ＝ 90° － 緯度 ＋ 赤緯（夏至は＋23.4°、冬至は－23.4°、春分・秋分は0°）</li>
+      </ul>
+    </details>
+    <p class="note">昼の長さは、太陽の中心が地平線に来る時刻を日の出・日の入りとして計算した値です（大気の屈折は無視）。公転軌道は円とみなし、日付はおよその目安です。</p>
+  </section>
+</div>
+</main>
+<script>
+const D=Math.PI/180,TILT=23.4,TAU=Math.PI*2;
+const F='"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif';
+const dpr=Math.min(window.devicePixelRatio||1,2);
+const $=id=>document.getElementById(id);
+function mk(id,W,H){const c=$(id);c.width=W*dpr;c.height=H*dpr;c.style.aspectRatio=W+'/'+H;const g=c.getContext('2d');g.scale(dpr,dpr);return{g,W,H}}
+const O=mk('orb',560,380),S=mk('sec',420,300),P=mk('pol',420,300);
+let phase=0,lat=35,target=null,playing=false,dirty=true;
+const NAMES=['春分','夏至','秋分','冬至'],DATES=['3月21日ごろ','6月22日ごろ','9月23日ごろ','12月22日ごろ'],ANCH=[0,93,186,276,365];
+
+function calc(ph,la){const d=TILT*Math.sin(ph*D),h=90-Math.abs(la-d),k=Math.tan(la*D)*Math.tan(d*D),l0=Math.acos(Math.max(-1,Math.min(1,k)))/D;return{d,h,l0,day:24-2*l0/15}}
+function fmt(x){let h=Math.floor(x),m=Math.round((x-h)*60);if(m===60){h++;m=0}return h+'時間'+m+'分'}
+function dayTxt(r){return r.l0<.5?'24時間（白夜）':r.l0>179.5?'0時間（極夜）':fmt(r.day)}
+function seasonStr(p){const i=Math.round(p/90);if(Math.abs(p-i*90)<2)return NAMES[i%4]+'（'+DATES[i%4]+'）';const f=Math.floor(p/90),n=ANCH[f]+(p-90*f)/90*(ANCH[f+1]-ANCH[f]),d=new Date(2026,2,21+Math.round(n));return NAMES[f]+'と'+NAMES[(f+1)%4]+'のあいだ（'+(d.getMonth()+1)+'月'+d.getDate()+'日ごろ）'}
+
+function bg(c){c.g.fillStyle='#0b1026';c.g.fillRect(0,0,c.W,c.H)}
+function txt(g,s,x,y,col,size,al){g.font=(size||13)+'px '+F;g.textAlign=al||'left';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#0b1026';g.strokeText(s,x,y);g.fillStyle=col||'#e8ecff';g.fillText(s,x,y)}
+function line(g,x1,y1,x2,y2,col,w,dash){g.beginPath();g.setLineDash(dash||[]);g.strokeStyle=col;g.lineWidth=w||1;g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([])}
+function arrow(g,x1,y1,x2,y2,col){line(g,x1,y1,x2,y2,col,2);const a=Math.atan2(y2-y1,x2-x1);g.fillStyle=col;g.beginPath();g.moveTo(x2+3*Math.cos(a),y2+3*Math.sin(a));g.lineTo(x2-8*Math.cos(a-.45),y2-8*Math.sin(a-.45));g.lineTo(x2-8*Math.cos(a+.45),y2-8*Math.sin(a+.45));g.fill()}
+function disc(g,x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}
+
+function sun(g,x,y){const gr=g.createRadialGradient(x,y,4,x,y,50);gr.addColorStop(0,'rgba(255,230,120,.95)');gr.addColorStop(1,'rgba(255,200,60,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,50,0,TAU);g.fill();disc(g,x,y,17,'#fff2a8');g.strokeStyle='#ffd43b';g.lineWidth=2;g.beginPath();g.arc(x,y,17,0,TAU);g.stroke();txt(g,'電球（太陽）',x,y+46,'#ffe8a3',12,'center')}
+function earth(g,x,y,r,sx,sy,main,label){
+  const a=Math.atan2(sy-y,sx-x);
+  disc(g,x,y,r,'#14305c');
+  g.fillStyle='#62b4ff';g.beginPath();g.arc(x,y,r,a-Math.PI/2,a+Math.PI/2);g.closePath();g.fill();
+  const nx=-Math.sin(TILT*D),ny=-Math.cos(TILT*D);
+  line(g,x-nx*r*1.5,y-ny*r*1.5,x+nx*r*1.5,y+ny*r*1.5,main?'#ffd43b':'#c9b458',main?2.5:1.5);
+  if(main){g.strokeStyle='#ffa94d';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke();txt(g,'北',x+nx*r*1.5-7,y+ny*r*1.5-2,'#ffd43b',12,'center')}
+  if(label)txt(g,label,x,y+r*1.5+14,'#cfd6ee',12,'center');
+}
+function drawOrbit(){
+  const g=O.g,W=O.W,cx=W/2,cy=O.H/2+8,Rx=225,Ry=98;
+  bg(O);
+  g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([5,5]);g.lineWidth=1;g.beginPath();g.ellipse(cx,cy,Rx,Ry,0,0,TAU);g.stroke();g.setLineDash([]);
+  const it=NAMES.map((n,i)=>({ph:i*90,l:n+' '+DATES[i].replace('月','/').replace('日ごろ',''),m:0}));
+  it.push({ph:phase,l:'',m:1});
+  it.forEach(o=>{const t=(270+o.ph)*D;o.x=cx+Rx*Math.cos(t);o.y=cy-Ry*Math.sin(t)});
+  const me=it[4];line(g,cx,cy,me.x,me.y,'rgba(255,220,100,.4)',1.5,[4,4]);
+  const dr=o=>earth(g,o.x,o.y,o.m?21:15,cx,cy,o.m,o.l);
+  it.filter(o=>o.y<cy).sort((a,b)=>a.m-b.m).forEach(dr);
+  sun(g,cx,cy);
+  it.filter(o=>o.y>=cy).sort((a,b)=>a.m-b.m).forEach(dr);
+  txt(g,'地軸は宇宙の同じ向きに傾いたまま公転する',10,20,'#cbd5ee',13);
+  txt(g,'公転の向き：北極側から見て反時計回り',10,O.H-10,'#cbd5ee',12);
+}
+
+function drawSec(c){
+  const g=S.g,W=S.W,H=S.H,cx=W/2+35,cy=H/2+5,R=92,d=c.d*D,la=lat*D;
+  bg(S);
+  for(let y=cy-120;y<=cy+121;y+=30){const dy=y-cy;line(g,34,y,Math.abs(dy)<R?cx-Math.sqrt(R*R-dy*dy):W-6,y,'rgba(255,214,102,.45)',1.5)}
+  txt(g,'太陽の光 →',10,18,'#ffe8a3',13);
+  disc(g,cx,cy,R,'#14305c');
+  g.fillStyle='#62b4ff';g.beginPath();g.arc(cx,cy,R,Math.PI/2,1.5*Math.PI);g.closePath();g.fill();
+  txt(g,'昼',cx-R*.6,cy+R*.72,'#fff',14,'center');txt(g,'夜',cx+R*.6,cy+R*.72,'#aab8ee',14,'center');
+  const ex=Math.cos(d),ey=Math.sin(d),sn=Math.sin(d),cs=Math.cos(d);
+  line(g,cx-1.2*R*ex,cy+1.2*R*ey,cx+1.2*R*ex,cy-1.2*R*ey,'#fff',1.5,[5,4]);
+  txt(g,'赤道',cx+1.2*R*ex+4,cy-1.2*R*ey+4,'#fff',12);
+  line(g,cx+1.4*R*sn,cy+1.4*R*cs,cx-1.4*R*sn,cy-1.4*R*cs,'#ffd43b',2.5);
+  txt(g,'北極',cx-1.4*R*sn,cy-1.4*R*cs-8,'#ffd43b',13,'center');
+  const px=-Math.cos(la-d),py=Math.sin(la-d),X=cx+R*px,Y=cy-R*py;
+  if(c.h>0)line(g,34,Y,X,Y,'#ffe066',3);
+  let t=[-py,px];if(t[0]>0)t=[-t[0],-t[1]];
+  line(g,X+t[0]*58,Y-t[1]*58,X-t[0]*58,Y+t[1]*58,'#7ee787',2,[6,4]);
+  line(g,X,Y,X+px*20,Y-py*20,'#ff6b6b',3);
+  disc(g,X,Y,5,'#ff6b6b');
+  if(c.h>0){
+    let a=Math.atan2(t[1],t[0]);if(a<0)a+=TAU;
+    const a1=Math.min(a,Math.PI),a2=Math.max(a,Math.PI),m=(a1+a2)/2;
+    g.strokeStyle='#ffe066';g.lineWidth=2.5;g.beginPath();g.arc(X,Y,36,-a2,-a1,false);g.stroke();
+    txt(g,'南中高度 '+c.h.toFixed(1)+'°',X+50*Math.cos(m),Y-50*Math.sin(m)+4,'#ffe066',14,'right');
+  }else txt(g,'南中しても太陽は地平線の下（一日中夜）',W/2,H-30,'#ff9a9a',13,'center');
+  txt(g,'赤丸：観測地点（北緯'+lat+'°）',W-10,18,'#ff9a9a',12,'right');
+  txt(g,'緑の点線：地平線',W-10,35,'#7ee787',12,'right');
+  const tl=c.d>.05?'地軸は太陽の方へ'+c.d.toFixed(1)+'°傾いている':c.d<-.05?'地軸は太陽と反対へ'+(-c.d).toFixed(1)+'°傾いている':'地軸は太陽の向きには傾いていない';
+  txt(g,tl,10,H-10,'#cbd5ee',12);
+}
+
+function drawPol(c){
+  const g=P.g,W=P.W,H=P.H,cx=W/2+20,cy=H/2+8,R=100,d=c.d*D,rl=R*Math.cos(lat*D),l0=c.l0*D;
+  bg(P);
+  disc(g,cx,cy,R,'#14305c');
+  g.fillStyle='#62b4ff';g.beginPath();g.arc(cx,cy,R,Math.PI/2,1.5*Math.PI);g.closePath();g.fill();
+  const sx=R*Math.abs(Math.sin(d));
+  if(c.d>.01){g.beginPath();g.ellipse(cx,cy,sx,R,0,-Math.PI/2,Math.PI/2);g.fill()}
+  else if(c.d<-.01){g.fillStyle='#14305c';g.beginPath();g.ellipse(cx,cy,sx,R,0,Math.PI/2,1.5*Math.PI);g.fill()}
+  g.strokeStyle='#8fb8ff';g.lineWidth=1.5;g.beginPath();g.arc(cx,cy,R,0,TAU);g.stroke();
+  g.setLineDash([3,4]);g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=1;
+  [30,60].forEach(a=>{g.beginPath();g.arc(cx,cy,R*Math.cos(a*D),0,TAU);g.stroke()});g.setLineDash([]);
+  g.lineWidth=4;g.strokeStyle='#ffd43b';g.beginPath();g.arc(cx,cy,rl,l0-TAU,-l0,false);g.stroke();
+  g.strokeStyle='#b197fc';g.beginPath();g.arc(cx,cy,rl,-l0,l0,false);g.stroke();
+  disc(g,cx,cy,3,'#fff');
+  if(c.l0>.5&&c.l0<179.5){
+    const x=cx+rl*Math.cos(l0),y=rl*Math.sin(l0);
+    disc(g,x,cy-y,5,'#fff');disc(g,x,cy+y,5,'#fff');
+    txt(g,'日の出',x+8,cy-y-6,'#fff',13);txt(g,'日の入り',x+8,cy+y+17,'#fff',13);
+  }
+  disc(g,cx-rl,cy,4,'#fff');disc(g,cx+rl,cy,4,'#fff');
+  txt(g,'正午',cx-rl-7,cy+4,'#ffe066',12,'right');txt(g,'真夜中',cx+rl+7,cy+4,'#cbbcff',12);
+  [-45,0,45].forEach(o=>arrow(g,12,cy+o,58,cy+o,'#ffd43b'));
+  txt(g,'太陽の光',12,cy-60,'#ffe8a3',12);
+  txt(g,'北緯'+lat+'°の緯線',10,18,'#cbd5ee',12);
+  txt(g,'━ 夜',W-10,18,'#b197fc',13,'right');txt(g,'━ 昼',W-58,18,'#ffd43b',13,'right');
+  txt(g,'北極の真上から見た図（地球は反時計回りに自転）',10,H-10,'#cbd5ee',12);
+}
+
+function updateText(c){
+  $('dt').textContent=seasonStr(phase);
+  $('hh').textContent=c.h>0?c.h.toFixed(1)+'°':'太陽は昇らない';
+  $('dl').textContent=dayTxt(c);
+  $('de').textContent=(c.d>=0?'＋':'－')+Math.abs(c.d).toFixed(1)+'°';
+  $('latv').textContent=lat;
+  $('tbl').innerHTML='<tr><th>季節</th><th>南中高度</th><th>昼の長さ</th></tr>'+[0,90,180,270].map((p,i)=>{const r=calc(p,lat),df=Math.abs(phase-p),on=Math.min(df,360-df)<2;return '<tr'+(on?' class="hl"':'')+'><td>'+NAMES[i]+'</td><td>'+(r.h>0?r.h.toFixed(1)+'°':'太陽は昇らない')+'</td><td>'+dayTxt(r)+'</td></tr>'}).join('');
+  document.querySelectorAll('[data-p]').forEach(b=>{const df=Math.abs(phase-b.dataset.p);b.classList.toggle('on',Math.min(df,360-df)<2)});
+  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',+b.dataset.l===lat));
+  $('play').textContent=playing?'止める':'公転させる';
+}
+function draw(){const c=calc(phase,lat);drawOrbit();drawSec(c);drawPol(c);updateText(c)}
+
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{target=+b.dataset.p;playing=false;dirty=true});
+$('ph').oninput=e=>{phase=+e.target.value;target=null;playing=false;dirty=true};
+$('lat').oninput=e=>{lat=+e.target.value;dirty=true};
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lat=+b.dataset.l;$('lat').value=lat;dirty=true});
+$('play').onclick=()=>{playing=!playing;target=null;dirty=true};
+
+function tick(){
+  if(target!==null){const df=((target-phase)%360+360)%360,st=2+df*.06;if(st>=df){phase=target;target=null}else phase=(phase+st)%360;dirty=true}
+  else if(playing){phase=(phase+.5)%360;dirty=true}
+  if(dirty){dirty=false;$('ph').value=Math.round(phase)%360;draw()}
+  requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>
